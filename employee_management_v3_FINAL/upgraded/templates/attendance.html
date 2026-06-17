@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance - Employee Management System{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-clock me-2"></i>Attendance Records
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Hours Worked</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in attendance_records %}
+                            <tr>
+                                <td>{{ record.date }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if record.status == 'Present' else 'danger' if record.status == 'Absent' else 'warning' }}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                                <td>{{ record.check_in if record.check_in else '-' }}</td>
+                                <td>{{ record.check_out if record.check_out else '-' }}</td>
+                                <td>
+                                    {% if record.check_in and record.check_out %}
+                                        {% set in_str  = record.check_in|string %}
+                                        {% set out_str = record.check_out|string %}
+                                        {% set in_h  = in_str.split(':')[0]|int %}
+                                        {% set in_m  = in_str.split(':')[1]|int %}
+                                        {% set out_h = out_str.split(':')[0]|int %}
+                                        {% set out_m = out_str.split(':')[1]|int %}
+                                        {% set total_mins = (out_h * 60 + out_m) - (in_h * 60 + in_m) %}
+                                        {% if total_mins > 0 %}
+                                            {{ (total_mins // 60) }}h {{ (total_mins % 60) }}m
+                                        {% else %}-{% endif %}
+                                    {% else %}-{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% if not attendance_records %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No attendance records yet.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-plus me-2"></i>Mark Attendance
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="attendanceForm">
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="date" name="date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="">Select Status</option>
+                            <option value="Present">Present</option>
+                            <option value="Absent">Absent</option>
+                            <option value="Half-Day">Half-Day</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="check_in" class="form-label">
+                            Check In Time
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2 py-0" onclick="setNow('check_in')">
+                                <i class="fas fa-clock me-1"></i>Now
+                            </button>
+                        </label>
+                        <input type="time" class="form-control" id="check_in" name="check_in">
+                    </div>
+                    <div class="mb-3">
+                        <label for="check_out" class="form-label">
+                            Check Out Time
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2 py-0" onclick="setNow('check_out')">
+                                <i class="fas fa-clock me-1"></i>Now
+                            </button>
+                        </label>
+                        <input type="time" class="form-control" id="check_out" name="check_out">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-save me-2"></i>Record Attendance
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Live clock card -->
+        <div class="card mt-3">
+            <div class="card-body text-center">
+                <p class="text-muted mb-1 small">Current Time</p>
+                <h3 id="liveClock" class="fw-bold text-primary mb-0"></h3>
+                <p id="liveDate" class="text-muted small mb-0"></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Live clock
+function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ss = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('liveClock').textContent = hh+':'+mm+':'+ss;
+    const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+    document.getElementById('liveDate').textContent = now.toLocaleDateString(undefined, opts);
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// Set a time field to current time
+function setNow(fieldId) {
+    const now = new Date();
+    const hh  = String(now.getHours()).padStart(2,'0');
+    const mm  = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById(fieldId).value = hh+':'+mm;
+}
+
+// Auto-fill today's date and current check-in on load
+window.addEventListener('DOMContentLoaded', function() {
+    const now  = new Date();
+    const yyyy = now.getFullYear();
+    const mo   = String(now.getMonth()+1).padStart(2,'0');
+    const dd   = String(now.getDate()).padStart(2,'0');
+    document.getElementById('date').value = yyyy+'-'+mo+'-'+dd;
+
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('check_in').value = hh+':'+mm;
+});
+
+// Submit form
+document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(this));
+    fetch('/add_attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.message) { alert('Attendance recorded successfully!'); location.reload(); }
+        else           { alert('Error: ' + d.error); }
+    })
+    .catch(() => alert('An error occurred. Please try again.'));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EMS — ER Diagrams</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; }
+header { background: #4f46e5; color: white; padding: 24px 40px; }
+header h1 { font-size: 1.7rem; font-weight: 700; }
+header p  { opacity: .8; margin-top: 4px; font-size: .9rem; }
+nav {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 16px 40px; background: white;
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+nav button {
+  padding: 7px 16px; border: 1px solid #e2e8f0; border-radius: 20px;
+  background: white; color: #64748b; font-size: .83rem; cursor: pointer;
+  transition: all .2s; font-family: inherit;
+}
+nav button:hover, nav button.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+main { padding: 32px 40px; max-width: 1300px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; }
+.card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; margin-bottom: 28px; }
+.card h2 { font-size: 1.1rem; color: #4f46e5; margin-bottom: 6px; font-weight: 700; }
+.desc { color: #64748b; font-size: .88rem; margin-bottom: 20px; line-height: 1.6; }
+.er-canvas { width: 100%; overflow-x: auto; padding: 8px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.tag { padding: 3px 10px; border-radius: 12px; font-size: .75rem; font-weight: 600; }
+.t1{background:#e0e7ff;color:#4338ca;} .t2{background:#dcfce7;color:#166534;}
+.t3{background:#fef9c3;color:#854d0e;} .t4{background:#fee2e2;color:#991b1b;}
+.t5{background:#dbeafe;color:#1e40af;} .t6{background:#f3e8ff;color:#6b21a8;}
+.queries { background:#f8fafc; border-radius:8px; padding:16px; font-size:.84rem; line-height:2.2; color:#374151; }
+.queries code { background:#e0e7ff; color:#4338ca; padding:2px 6px; border-radius:4px; font-size:.8rem; }
+@media(max-width:860px){ .grid2{grid-template-columns:1fr;} main,nav{padding-left:16px;padding-right:16px;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Employee Management System — ER Diagrams</h1>
+  <p>Database relationships per template and complete system overview</p>
+</header>
+
+<nav>
+  <button class="active" onclick="show('whole',this)">Whole System</button>
+  <button onclick="show('dashboard',this)">Dashboard</button>
+  <button onclick="show('employees',this)">Employees</button>
+  <button onclick="show('attendance',this)">Attendance</button>
+  <button onclick="show('leave',this)">Leave</button>
+  <button onclick="show('performance',this)">Performance</button>
+  <button onclick="show('salary',this)">Salary</button>
+  <button onclick="show('analytics',this)">Analytics</button>
+  <button onclick="show('audit',this)">Audit Logs</button>
+</nav>
+
+<main>
+
+<div id="whole" class="section active">
+<div class="card">
+  <h2>Complete System — All 8 Tables</h2>
+  <p class="desc">The <strong>employees</strong> table is the central entity. Every other table references it via <code>employee_id</code>. Performance reviews also carry a <code>reviewer_id</code> back to employees (self-reference).</p>
+  <div class="tags">
+    <span class="tag t1">employees</span><span class="tag t2">leave_applications</span>
+    <span class="tag t3">attendance</span><span class="tag t4">performance_reviews</span>
+    <span class="tag t5">salary_components</span><span class="tag t5">salary_history</span>
+    <span class="tag t5">salary_requests</span><span class="tag t6">audit_logs</span>
+  </div>
+  <div class="er-canvas" id="c-whole"></div>
+</div>
+</div>
+
+<div id="dashboard" class="section">
+<div class="card">
+  <h2>Dashboard Template</h2>
+  <p class="desc">Reads summary counts from <strong>employees</strong> and <strong>leave_applications</strong>. A JOIN fetches the 5 most recent leave activities with employee names.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t2">leave_applications</span></div>
+  <div class="er-canvas" id="c-dashboard"></div>
+</div>
+<div class="card">
+  <h2>Queries Used</h2>
+  <div class="queries">
+    1. <code>SELECT COUNT(*) FROM employees</code> — Total Employees card<br>
+    2. <code>SELECT COUNT(*) FROM leave_applications WHERE status='Pending'</code> — Pending Leaves card<br>
+    3. <code>SELECT la.*, e.name FROM leave_applications la JOIN employees e ON e.id=la.employee_id ORDER BY applied_at DESC LIMIT 5</code> — Recent Activities
+  </div>
+</div>
+</div>
+
+<div id="employees" class="section">
+<div class="card">
+  <h2>Employees Template (Admin)</h2>
+  <p class="desc">Reads and writes only the <strong>employees</strong> table. Full CRUD — view, add, edit, delete. Password is always excluded from SELECT.</p>
+  <div class="tags"><span class="tag t1">employees</span></div>
+  <div class="er-canvas" id="c-employees"></div>
+</div>
+<div class="card">
+  <h2>Operations</h2>
+  <div class="queries">
+    READ &nbsp;&nbsp; — <code>SELECT id,name,email,phone,department,role,photo FROM employees</code><br>
+    CREATE — <code>INSERT INTO employees (name,email,phone,department,role,password)</code><br>
+    UPDATE — <code>UPDATE employees SET name,email,phone,department,role WHERE id</code><br>
+    DELETE — <code>DELETE FROM employees WHERE id</code> (admin accounts protected)
+  </div>
+</div>
+</div>
+
+<div id="attendance" class="section">
+<div class="card">
+  <h2>Attendance Template</h2>
+  <p class="desc">Each attendance record belongs to exactly one employee. Employees see and add only their own records filtered by <code>employee_id = session.user_id</code>.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t3">attendance</span></div>
+  <div class="er-canvas" id="c-attendance"></div>
+</div>
+</div>
+
+<div id="leave" class="section">
+<div class="grid2">
+<div class="card">
+  <h2>Leave Application (Employee)</h2>
+  <p class="desc">Employee sees only their own records. Can submit new applications.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t2">leave_applications</span></div>
+  <div class="er-canvas" id="c-leave-emp"></div>
+</div>
+<div class="card">
+  <h2>Leave Management (Admin)</h2>
+  <p class="desc">Admin sees ALL applications via JOIN. Can approve or reject each one.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t2">leave_applications</span></div>
+  <div class="er-canvas" id="c-leave-admin"></div>
+</div>
+</div>
+</div>
+
+<div id="performance" class="section">
+<div class="card">
+  <h2>Performance Tracking Template (Admin)</h2>
+  <p class="desc">Two foreign keys to employees — <code>employee_id</code> for the person reviewed and <code>reviewer_id</code> for the admin who wrote the review. Self-referencing relationship.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t4">performance_reviews</span></div>
+  <div class="er-canvas" id="c-performance"></div>
+</div>
+</div>
+
+<div id="salary" class="section">
+<div class="card">
+  <h2>Salary Module — Full ER</h2>
+  <p class="desc">Three salary tables all reference employees. <code>salary_components</code> also has a <code>created_by</code> FK pointing back to the admin who created it.</p>
+  <div class="tags">
+    <span class="tag t1">employees</span>
+    <span class="tag t5">salary_components</span>
+    <span class="tag t5">salary_history</span>
+    <span class="tag t5">salary_requests</span>
+  </div>
+  <div class="er-canvas" id="c-salary"></div>
+</div>
+</div>
+
+<div id="analytics" class="section">
+<div class="card">
+  <h2>Department Analytics Template (Admin)</h2>
+  <p class="desc">Read-only. Aggregates four tables grouped by department. No writes on this page.</p>
+  <div class="tags">
+    <span class="tag t1">employees</span><span class="tag t2">leave_applications</span>
+    <span class="tag t3">attendance</span><span class="tag t4">performance_reviews</span>
+  </div>
+  <div class="er-canvas" id="c-analytics"></div>
+</div>
+</div>
+
+<div id="audit" class="section">
+<div class="card">
+  <h2>Audit Logs Template (Admin)</h2>
+  <p class="desc">Loosely coupled — no enforced FK on <code>actor_id</code> so logs survive employee deletion. Actor name and email are denormalised into each row at insert time.</p>
+  <div class="tags"><span class="tag t1">employees</span><span class="tag t6">audit_logs</span></div>
+  <div class="er-canvas" id="c-audit"></div>
+</div>
+<div class="card">
+  <h2>Actions Recorded</h2>
+  <div class="queries">
+    AUTH &nbsp;&nbsp;&nbsp;&nbsp; — <code>LOGIN</code> <code>LOGOUT</code><br>
+    EMPLOYEES — <code>ADD_EMPLOYEE</code> <code>UPDATE_EMPLOYEE</code> <code>DELETE_EMPLOYEE</code><br>
+    LEAVE &nbsp;&nbsp;&nbsp;&nbsp;— <code>APPROVE_LEAVE</code> <code>REJECT_LEAVE</code><br>
+    PERF &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— <code>ADD_PERFORMANCE_REVIEW</code><br>
+    SALARY &nbsp;&nbsp;&nbsp;— <code>ADD_SALARY_COMPONENT</code> <code>APPROVE_SALARY_REQUEST</code> <code>REJECT_SALARY_REQUEST</code><br>
+    FILES &nbsp;&nbsp;&nbsp;&nbsp;— <code>UPLOAD_PHOTO</code> <code>DOWNLOAD_PAYSLIP</code><br>
+    SECURITY — <code>UNAUTHORIZED_ACCESS</code>
+  </div>
+</div>
+</div>
+
+</main>
+
+<script>
+const C = {
+  emp:'#4f46e5', empL:'#eef2ff',
+  leave:'#16a34a', leaveL:'#f0fdf4',
+  att:'#d97706', attL:'#fffbeb',
+  perf:'#dc2626', perfL:'#fff1f2',
+  sal:'#0369a1', salL:'#f0f9ff',
+  audit:'#7c3aed', auditL:'#faf5ff',
+  border:'#cbd5e1', text:'#1e293b', muted:'#64748b'
+};
+
+function tbl(x,y,title,rows,hc,bc,w){
+  w = w||220;
+  const rh=22, hh=32;
+  const h = hh + rows.length*rh + 4;
+  let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${bc}" stroke="${C.border}" stroke-width="1"/>`;
+  out += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="6" fill="${hc}"/>`;
+  out += `<rect x="${x}" y="${y+hh-4}" width="${w}" height="4" fill="${hc}"/>`;
+  out += `<text x="${x+w/2}" y="${y+21}" font-size="12" font-weight="bold" fill="white" text-anchor="middle" font-family="Segoe UI,sans-serif">${title}</text>`;
+  rows.forEach((r,i)=>{
+    const ry = y+hh+i*rh;
+    const bg = i%2===0 ? bc : '#fff';
+    out += `<rect x="${x}" y="${ry}" width="${w}" height="${rh}" fill="${bg}" stroke="${C.border}" stroke-width="0.3"/>`;
+    const pk = r[2]==='PK' ? ' font-weight="bold"' : '';
+    const typeColor = r[2]==='FK' ? '#dc2626' : r[2]==='soft' ? '#f59e0b' : C.muted;
+    const note = r[2] ? ` <tspan fill="${typeColor}" font-size="9">[${r[2]}]</tspan>` : '';
+    out += `<text x="${x+8}" y="${ry+15}" font-size="10.5" fill="${C.text}" font-family="Segoe UI,sans-serif"${pk}>${r[0]} <tspan fill="${C.muted}" font-size="9">${r[1]}</tspan>${note}</text>`;
+  });
+  return {svg:out, h, w, cx:x+w/2, cy:y+h/2, right:x+w, bottom:y+h, midY:y+h/2};
+}
+
+function line(x1,y1,x2,y2,label,color){
+  color = color||'#94a3b8';
+  const mx=(x1+x2)/2, my=(y1+y2)/2;
+  let out = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.5" stroke-dasharray="5,3"/>`;
+  out += `<polygon points="${x2},${y2} ${x2-7},${y2-4} ${x2-7},${y2+4}" fill="${color}"/>`;
+  if(label) out += `<rect x="${mx-label.length*3.2}" y="${my-9}" width="${label.length*6.4}" height="13" rx="3" fill="white" opacity="0.85"/>
+    <text x="${mx}" y="${my+1}" font-size="9" fill="${color}" text-anchor="middle" font-family="Segoe UI,sans-serif">${label}</text>`;
+  return out;
+}
+
+function wrap(content, w, h){
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;">${content}</svg>`;
+}
+
+// ── Employees table definition ────────────────────────────────────────────
+const empRows = [
+  ['id','INT','PK'],['name','VARCHAR',''],['email','VARCHAR',''],
+  ['phone','VARCHAR',''],['department','VARCHAR',''],['role','ENUM',''],
+  ['password','VARCHAR',''],['photo','VARCHAR',''],
+  ['monthly_work_hours','INT',''],['created_at','DATETIME','']
+];
+const empRowsSm = [
+  ['id','INT','PK'],['name','VARCHAR',''],['email','VARCHAR',''],
+  ['department','VARCHAR',''],['role','ENUM','']
+];
+const leaveRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],['from_date','DATE',''],
+  ['to_date','DATE',''],['leave_type','VARCHAR',''],['reason','TEXT',''],
+  ['status','ENUM',''],['applied_at','DATETIME','']
+];
+const attRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],['date','DATE',''],
+  ['status','ENUM',''],['check_in','TIME',''],['check_out','TIME','']
+];
+const perfRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],['reviewer_id','INT','FK'],
+  ['rating','TINYINT',''],['goals_achieved','TEXT',''],['strengths','TEXT',''],
+  ['areas_for_improvement','TEXT',''],['comments','TEXT',''],
+  ['review_period','VARCHAR',''],['created_at','DATETIME','']
+];
+const salcRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],['component_type','ENUM',''],
+  ['label','VARCHAR',''],['amount','DECIMAL',''],
+  ['effective_from','DATE',''],['effective_to','DATE',''],
+  ['created_by','INT','FK'],['created_at','DATETIME','']
+];
+const salhRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],
+  ['components_snapshot','JSON',''],['net_amount','DECIMAL',''],
+  ['period_start','DATE',''],['period_end','DATE',''],['generated_at','DATETIME','']
+];
+const salrRows = [
+  ['id','INT','PK'],['employee_id','INT','FK'],['request_type','ENUM',''],
+  ['requested_amount','DECIMAL',''],['reason','TEXT',''],
+  ['attachment_filename','VARCHAR',''],['status','ENUM',''],
+  ['admin_response','TEXT',''],['created_at','DATETIME',''],['resolved_at','DATETIME','']
+];
+const auditRows = [
+  ['id','INT','PK'],['action','VARCHAR',''],['target','VARCHAR',''],
+  ['actor_id','INT','soft'],['actor_name','VARCHAR',''],['actor_email','VARCHAR',''],
+  ['details','JSON',''],['ip_address','VARCHAR',''],['timestamp','DATETIME','']
+];
+
+// ── Render each diagram ───────────────────────────────────────────────────
+function rWhole(){
+  const ew=240, ow=225;
+  const e = tbl(20,160,  'EMPLOYEES',      empRows, C.emp,   C.empL,  ew);
+  const l = tbl(330,20,  'LEAVE_APPS',     leaveRows,C.leave,C.leaveL,ow);
+  const a = tbl(330,230, 'ATTENDANCE',     attRows,  C.att,  C.attL,  ow);
+  const p = tbl(330,430, 'PERF_REVIEWS',   perfRows, C.perf, C.perfL, ow);
+  const sc= tbl(620,20,  'SALARY_COMPS',   salcRows, C.sal,  C.salL,  ow);
+  const sh= tbl(620,270, 'SALARY_HISTORY', salhRows, C.sal,  C.salL,  ow);
+  const sr= tbl(620,500, 'SALARY_REQUESTS',salrRows, C.sal,  C.salL,  ow);
+  const au= tbl(620,750, 'AUDIT_LOGS',     auditRows,C.audit,C.auditL,ow);
+
+  const eh = e.h, ex2 = e.right;
+  const s =
+    e.svg+l.svg+a.svg+p.svg+sc.svg+sh.svg+sr.svg+au.svg+
+    line(ex2,160+eh*0.15, 330,l.cy,  'applies for') +
+    line(ex2,160+eh*0.30, 330,a.cy,  'records') +
+    line(ex2,160+eh*0.50, 330,p.cy,  'reviewed / reviews') +
+    line(ex2,160+eh*0.65, 620,sc.cy, 'has components') +
+    line(ex2,160+eh*0.75, 620,sh.cy, 'has history') +
+    line(ex2,160+eh*0.85, 620,sr.cy, 'submits requests') +
+    line(ex2,160+eh*0.95, 620,au.cy, 'actor (soft)');
+  document.getElementById('c-whole').innerHTML = wrap(s,880,1020);
+}
+
+function rDashboard(){
+  const e=tbl(20,20,'EMPLOYEES',empRowsSm,C.emp,C.empL,200);
+  const l=tbl(290,20,'LEAVE_APPLICATIONS',leaveRows,C.leave,C.leaveL,220);
+  const s=e.svg+l.svg+line(e.right,e.midY,290,l.midY,'JOIN / COUNT');
+  document.getElementById('c-dashboard').innerHTML = wrap(s,540,220);
+}
+
+function rEmployees(){
+  const e=tbl(60,20,'EMPLOYEES',empRows,C.emp,C.empL,250);
+  document.getElementById('c-employees').innerHTML = wrap(e.svg,380,e.h+40);
+}
+
+function rAttendance(){
+  const e=tbl(20,20,'EMPLOYEES',empRowsSm,C.emp,C.empL,200);
+  const a=tbl(290,20,'ATTENDANCE',attRows,C.att,C.attL,220);
+  const s=e.svg+a.svg+line(e.right,e.midY,290,a.midY,'employee_id →');
+  document.getElementById('c-attendance').innerHTML = wrap(s,540,210);
+}
+
+function rLeaveEmp(){
+  const e=tbl(10,10,'EMPLOYEES',empRowsSm,C.emp,C.empL,185);
+  const l=tbl(265,10,'LEAVE_APPLICATIONS',leaveRows,C.leave,C.leaveL,205);
+  const s=e.svg+l.svg+line(e.right,e.midY,265,l.midY,'employee_id');
+  document.getElementById('c-leave-emp').innerHTML = wrap(s,490,220);
+}
+
+function rLeaveAdmin(){
+  const e=tbl(10,10,'EMPLOYEES',empRowsSm,C.emp,C.empL,185);
+  const l=tbl(265,10,'LEAVE_APPLICATIONS',leaveRows,C.leave,C.leaveL,205);
+  const s=e.svg+l.svg+line(e.right,e.midY,265,l.midY,'JOIN (all records)');
+  document.getElementById('c-leave-admin').innerHTML = wrap(s,490,220);
+}
+
+function rPerformance(){
+  const e=tbl(20,50,'EMPLOYEES',empRowsSm,C.emp,C.empL,200);
+  const p=tbl(300,20,'PERFORMANCE_REVIEWS',perfRows,C.perf,C.perfL,230);
+  const e2y=50+32+1*22+11; // row 1 = employee_id row midpoint
+  const r2y=50+32+2*22+11; // row 2 = reviewer_id row midpoint
+  const s=e.svg+p.svg+
+    line(e.right,e2y, 300, 20+32+1*22+11, 'employee_id →') +
+    line(e.right,r2y, 300, 20+32+2*22+11, 'reviewer_id →');
+  document.getElementById('c-performance').innerHTML = wrap(s,560,310);
+}
+
+function rSalary(){
+  const e =tbl(20,190, 'EMPLOYEES',      empRowsSm,C.emp,C.empL,200);
+  const sc=tbl(300,20,  'SALARY_COMPONENTS', salcRows, C.sal,C.salL,230);
+  const sh=tbl(300,280, 'SALARY_HISTORY',    salhRows, C.sal,C.salL,230);
+  const sr=tbl(300,500, 'SALARY_REQUESTS',   salrRows, C.sal,C.salL,230);
+  const s=e.svg+sc.svg+sh.svg+sr.svg+
+    line(e.right,200, 300,sc.midY, 'employee_id / created_by') +
+    line(e.right,215, 300,sh.midY, 'employee_id') +
+    line(e.right,230, 300,sr.midY, 'employee_id');
+  document.getElementById('c-salary').innerHTML = wrap(s,560,790);
+}
+
+function rAnalytics(){
+  const e =tbl(20,220, 'EMPLOYEES',        empRowsSm, C.emp,  C.empL,  195);
+  const l =tbl(290,20,  'LEAVE_APPS',      leaveRows, C.leave,C.leaveL,215);
+  const a =tbl(290,240, 'ATTENDANCE',      attRows,   C.att,  C.attL,  215);
+  const p =tbl(290,450, 'PERF_REVIEWS',    perfRows,  C.perf, C.perfL, 215);
+  const s=e.svg+l.svg+a.svg+p.svg+
+    line(e.right,225, 290,l.midY,  'dept group') +
+    line(e.right,240, 290,a.midY,  'dept group') +
+    line(e.right,255, 290,p.midY,  'dept group');
+  document.getElementById('c-analytics').innerHTML = wrap(s,530,700);
+}
+
+function rAudit(){
+  const e=tbl(20,20,'EMPLOYEES',empRowsSm,C.emp,C.empL,200);
+  const au=tbl(300,20,'AUDIT_LOGS',auditRows,C.audit,C.auditL,225);
+  const s=e.svg+au.svg+line(e.right,e.midY,300,au.midY,'actor_id (no FK enforced)','#f59e0b');
+  document.getElementById('c-audit').innerHTML = wrap(s,550,270);
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+const renderers = {
+  whole: rWhole, dashboard: rDashboard, employees: rEmployees,
+  attendance: rAttendance,
+  leave: ()=>{ rLeaveEmp(); rLeaveAdmin(); },
+  performance: rPerformance, salary: rSalary,
+  analytics: rAnalytics, audit: rAudit
+};
+const done = new Set();
+
+function show(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(!done.has(id)){ renderers[id](); done.add(id); }
+}
+
+rWhole(); done.add('whole');
+</script>
+</body>
+</html>

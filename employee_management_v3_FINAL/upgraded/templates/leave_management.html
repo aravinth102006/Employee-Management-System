@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Leave Applications Management</h3>
+                </div>
+                <div class="card-body">
+                    {% if leave_applications %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Email</th>
+                                    <th>Leave Type</th>
+                                    <th>From Date</th>
+                                    <th>To Date</th>
+                                    <th>Reason</th>
+                                    <th>Applied Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for leave in leave_applications %}
+                                <tr>
+                                    <td>{{ leave.employee_name }}</td>
+                                    <td>{{ leave.employee_email }}</td>
+                                    <td>{{ leave.leave_type }}</td>
+                                    <td>{{ leave.from_date }}</td>
+                                    <td>{{ leave.to_date }}</td>
+                                    <td>{{ leave.reason }}</td>
+                                    <td>{{ leave.applied_at.strftime('%Y-%m-%d %H:%M') if leave.applied_at else 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'warning' if leave.status == 'Pending' else 'success' if leave.status == 'Approved' else 'danger' }}">
+                                            {{ leave.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if leave.status == 'Pending' %}
+                                        <a href="{{ url_for('approve_leave', leave_id=leave.id) }}" 
+                                           class="btn btn-success btn-sm" 
+                                           onclick="return confirm('Are you sure you want to approve this leave application?')">
+                                            <i class="fas fa-check"></i> Approve
+                                        </a>
+                                        <a href="{{ url_for('reject_leave', leave_id=leave.id) }}" 
+                                           class="btn btn-danger btn-sm" 
+                                           onclick="return confirm('Are you sure you want to reject this leave application?')">
+                                            <i class="fas fa-times"></i> Reject
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">No actions available</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> No leave applications found.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

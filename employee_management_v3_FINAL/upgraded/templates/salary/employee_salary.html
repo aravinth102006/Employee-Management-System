@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+
+{% block title %}My Salary{% endblock %}
+
+{% block styles %}
+<style>
+  .salary-page .card          { background: #ffffff !important; color: #212529 !important; }
+  .salary-page .card-header   { background: #f8f9fa !important; color: #212529 !important; border-bottom: 1px solid #dee2e6 !important; }
+  .salary-page .table         { color: #212529 !important; }
+  .salary-page .card-body     { color: #212529 !important; }
+  .salary-page p, .salary-page h6, .salary-page small { color: #212529 !important; }
+  .salary-page code           { color: #d63384; background: #f8f9fa; padding: 2px 5px; border-radius: 3px; }
+  .salary-page .bg-light      { background: #f8f9fa !important; }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="salary-page">
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-money-bill-wave me-2"></i>My Salary</h2>
+                <a href="/salary/employee/payslip" class="btn btn-success me-2">
+                    <i class="fas fa-file-pdf me-1"></i>Download Payslip
+                </a>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestModal">
+                    <i class="fas fa-plus me-1"></i>Submit Request
+                </button>
+            </div>
+
+            <!-- Salary Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="card-title">₹{{ "{:,.2f}".format(summary.net_salary) }}</h4>
+                                    <p class="card-text">Net Monthly Salary</p>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-rupee-sign fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="card-title">₹{{ "{:.2f}".format(summary.hourly_rate) }}</h4>
+                                    <p class="card-text">Hourly Rate</p>
+                                    <small>Based on {{ summary.monthly_work_hours }} hours/month</small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-clock fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="card-title">
+                                        {% if summary.value_per_rupee %}
+                                        {{ "%.3f"|format(summary.value_per_rupee) }}
+                                        {% else %}
+                                        —
+                                        {% endif %}
+                                    </h4>
+                                    <p class="card-text">Value per ₹</p>
+                                    <small>
+                                        {% if summary.performance_score %}
+                                        Performance: {{ "%.1f"|format(summary.performance_score) }}%
+                                        {% else %}
+                                        Performance: N/A
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-chart-line fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary Breakdown -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-plus-circle me-2 text-success"></i>Earnings</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Component</th>
+                                            <th>Type</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for component in summary.components %}
+                                        {% if component.component_type in ['base', 'allowance', 'bonus'] %}
+                                        <tr>
+                                            <td>{{ component.label }}</td>
+                                            <td>
+                                                <span class="badge bg-{{ 'primary' if component.component_type == 'base' else 'success' if component.component_type == 'allowance' else 'info' }}">
+                                                    {{ component.component_type.title() }}
+                                                </span>
+                                            </td>
+                                            <td class="text-success fw-bold">+₹{{ "{:,.2f}".format(component.amount) }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                        <tr class="table-success">
+                                            <td colspan="2" class="fw-bold">Total Earnings</td>
+                                            <td class="fw-bold">+₹{{ "{:,.2f}".format(summary.earnings) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-minus-circle me-2 text-danger"></i>Deductions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Component</th>
+                                            <th>Type</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for component in summary.components %}
+                                        {% if component.component_type == 'deduction' %}
+                                        <tr>
+                                            <td>{{ component.label }}</td>
+                                            <td>
+                                                <span class="badge bg-danger">Deduction</span>
+                                            </td>
+                                            <td class="text-danger fw-bold">-₹{{ "{:,.2f}".format(component.amount) }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                        {% if summary.deductions == 0 %}
+                                        <tr>
+                                            <td colspan="3" class="text-muted text-center">No deductions</td>
+                                        </tr>
+                                        {% endif %}
+                                        <tr class="table-danger">
+                                            <td colspan="2" class="fw-bold">Total Deductions</td>
+                                            <td class="fw-bold">-₹{{ "{:,.2f}".format(summary.deductions) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Efficiency Explanation -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6><i class="fas fa-info-circle me-2"></i>About Value per ₹</h6>
+                            <p class="mb-0">
+                                The "Value per ₹" metric measures your efficiency by comparing your performance score to your hourly rate. 
+                                It's calculated as: <code>(Performance Score ÷ 100) ÷ Hourly Rate</code>. 
+                                A higher value indicates better performance relative to your compensation.
+                                {% if not summary.performance_score %}
+                                <br><small class="text-muted">Note: Performance score not available - contact HR for performance review.</small>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Requests -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-paper-plane me-2"></i>My Salary Requests</h5>
+                </div>
+                <div class="card-body">
+                    {% if requests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                    <th>Submitted</th>
+                                    <th>Response</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in requests %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if request.request_type == 'bonus' else 'primary' }}">
+                                            {{ request.request_type.title() }}
+                                        </span>
+                                    </td>
+                                    <td class="fw-bold">₹{{ "{:,.2f}".format(request.requested_amount) }}</td>
+                                    <td>
+                                        <div class="text-truncate" style="max-width: 200px;" title="{{ request.reason }}">
+                                            {{ request.reason }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'warning' if request.status == 'pending' else 'success' if request.status == 'approved' else 'danger' }}">
+                                            {{ request.status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ request.created_at[:10] if request.created_at else '-' }}</td>
+                                    <td>
+                                        {% if request.admin_response %}
+                                        <div class="text-truncate" style="max-width: 150px;" title="{{ request.admin_response }}">
+                                            {{ request.admin_response }}
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if request.attachment_filename %}
+                                        <a href="{{ url_for('salary.download_salary_attachment', filename=request.attachment_filename) }}" 
+                                           class="btn btn-sm btn-outline-info" target="_blank">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No salary requests submitted yet.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestModal">
+                            Submit Your First Request
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Modal -->
+<div class="modal fade" id="requestModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Submit Salary Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="salaryRequestForm" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="requestType" class="form-label">Request Type <span class="text-danger">*</span></label>
+                                <select class="form-select" id="requestType" name="request_type" required>
+                                    <option value="">Select type...</option>
+                                    <option value="hike">Salary Hike</option>
+                                    <option value="bonus">Bonus</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="requestedAmount" class="form-label">Requested Amount <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="requestedAmount" name="requested_amount" 
+                                           min="1" step="0.01" required placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="reason" name="reason" rows="4" 
+                                  placeholder="Please provide a detailed reason for your request (minimum 25 characters)..." 
+                                  required minlength="25"></textarea>
+                        <div class="form-text">
+                            <span id="charCount">0</span>/25 characters minimum
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="attachment" class="form-label">Supporting Documents (Optional)</label>
+                        <input type="file" class="form-control" id="attachment" name="attachment" 
+                               accept=".pdf,.png,.jpg,.jpeg,.gif,.webp">
+                        <div class="form-text">
+                            Upload supporting documents like performance reviews, certificates, etc. (Max 5MB)
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Your request will be reviewed by the HR team. You'll be notified of the decision via email and in-app notifications.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitSalaryRequest()">
+                    <i class="fas fa-paper-plane me-1"></i>Submit Request
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script src="{{ url_for('static', filename='salary.js') }}"></script>
+
+<script>
+// Character count for reason textarea
+document.getElementById('reason').addEventListener('input', function() {
+    const charCount = this.value.length;
+    document.getElementById('charCount').textContent = charCount;
+    
+    if (charCount < 25) {
+        document.getElementById('charCount').className = 'text-danger';
+    } else {
+        document.getElementById('charCount').className = 'text-success';
+    }
+});
+
+// Form validation
+document.getElementById('salaryRequestForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    submitSalaryRequest();
+});
+
+function submitSalaryRequest() {
+    const form = document.getElementById('salaryRequestForm');
+    const formData = new FormData(form);
+    
+    // Validate form
+    const requestType = formData.get('request_type');
+    const requestedAmount = parseFloat(formData.get('requested_amount'));
+    const reason = formData.get('reason').trim();
+    
+    if (!requestType) {
+        showAlert('Please select a request type.', 'error');
+        return;
+    }
+    
+    if (!requestedAmount || requestedAmount <= 0) {
+        showAlert('Please enter a valid amount.', 'error');
+        return;
+    }
+    
+    if (reason.length < 25) {
+        showAlert('Reason must be at least 25 characters long.', 'error');
+        return;
+    }
+    
+    // Submit request
+    fetch('/salary/employee/request', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            showAlert(data.error, 'error');
+        } else {
+            showAlert('Salary request submitted successfully!', 'success');
+            $('#requestModal').modal('hide');
+            form.reset();
+            document.getElementById('charCount').textContent = '0';
+            document.getElementById('charCount').className = '';
+            // Reload page to show new request
+            setTimeout(() => location.reload(), 1500);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('An error occurred while submitting the request.', 'error');
+    });
+}
+
+function showAlert(message, type) {
+    const alertClass = type === 'error' ? 'alert-danger' : 'alert-success';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Remove existing alerts
+    document.querySelectorAll('.alert').forEach(alert => alert.remove());
+    
+    // Add new alert
+    document.querySelector('.container-fluid').insertAdjacentHTML('afterbegin', alertHtml);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        const alert = document.querySelector('.alert');
+        if (alert) {
+            alert.remove();
+        }
+    }, 5000);
+}
+</script>
+</div>
+{% endblock %}
