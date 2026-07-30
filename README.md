@@ -6,7 +6,7 @@ A comprehensive Employee Management System built using Flask and MySQL for manag
 
 ### Employee Management
 - Add, update, view, and delete employee records
-- Employee profile management
+- Employee profile managements
 - Role-based access control (Admin & Employee)
 
 ### Attendance Management
