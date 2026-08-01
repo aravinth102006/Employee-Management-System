@@ -191,9 +191,7 @@ Password: ********
 
 ## Author
 
-**Aravinth Ravi**
-
-B.Tech Computer Science Engineering
+Aravinth R
 
 ---
 
